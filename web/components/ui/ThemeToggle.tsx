@@ -1,22 +1,27 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "./Icons";
 
 type Theme = "light" | "dark";
 
-/** Reads the theme the inline script in layout.tsx already applied, and switches it. Storage is optional. */
+// The theme lives on <html data-theme> (set by the inline script in layout.tsx before first paint).
+// Subscribing to it keeps this button correct without copying it into state from an effect.
+function subscribe(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+/** Switches the theme. Storage is optional. */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme | null>(null);
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-  }, []);
+  const theme = useSyncExternalStore(subscribe, read, () => "light" as Theme);
   const next: Theme = theme === "dark" ? "light" : "dark";
   return (
     <button
       type="button"
       onClick={() => {
         document.documentElement.dataset.theme = next;
-        setTheme(next);
         try {
           localStorage.setItem("repopilot.theme", next);
         } catch {

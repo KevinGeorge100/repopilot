@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnswerView } from "@/components/AnswerView";
 import { Arrow } from "@/components/ui/Icons";
 import { Button } from "@/components/ui/Button";
@@ -95,10 +95,12 @@ export function Stage({ repos, liveOff, onOpenFull }: Props) {
   const [cite, setCite] = useState<Citation | null>(null);
   const touched = useRef(false);
   const cache = useRef(answers);
-  cache.current = answers;
+  useEffect(() => {
+    cache.current = answers; // read by the click handler below; written after render, never during it
+  }, [answers]);
   const repo = repos.find((r) => r.id === repoId) ?? sorted[0];
 
-  const choose = useCallback(async (id: string, question: string, auto = false) => {
+  const choose = async (id: string, question: string, auto = false) => {
     if (!auto) touched.current = true;
     const k = `${id}|${question}`;
     setRepoId(id);
@@ -126,7 +128,7 @@ export function Stage({ repos, liveOff, onOpenFull }: Props) {
     const ans = got as AnswerPayload | null;
     setAnswers((a) => ({ ...a, [k]: ans ?? { error: failure } }));
     if (ans && !(auto && touched.current)) setCite(ans.citations.valid[0] ?? null);
-  }, []);
+  };
 
   // One orchestrated moment on arrival: the first example answers itself and its lines get marked.
   useEffect(() => {
