@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Check } from "@/components/ui/Icons";
 
 const STEPS = [
@@ -65,17 +65,27 @@ export function Faq() {
 }
 
 const KEY = "repopilot.tips.dismissed";
+const TIPS_EVENT = "repopilot:tips";
+
+function subscribeTips(onChange: () => void) {
+  window.addEventListener(TIPS_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(TIPS_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+function tipsDismissed(): boolean {
+  try {
+    return localStorage.getItem(KEY) === "1";
+  } catch {
+    return false; // storage blocked: just show the tips
+  }
+}
 
 /** A short, dismissible reminder shown above the first answer. Works without localStorage. */
 export function ReadingTips({ forceOpen, onDismiss }: { forceOpen: boolean; onDismiss: () => void }) {
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    try {
-      setHidden(localStorage.getItem(KEY) === "1");
-    } catch {
-      /* storage blocked: just show the tips */
-    }
-  }, []);
+  const hidden = useSyncExternalStore(subscribeTips, tipsDismissed, () => false);
   if (hidden && !forceOpen) return null;
   return (
     <aside className="card rise mb-6 max-w-[68ch] px-4 py-3 text-sm" aria-label="How to read an answer">
@@ -90,13 +100,13 @@ export function ReadingTips({ forceOpen, onDismiss }: { forceOpen: boolean; onDi
       <button
         type="button"
         onClick={() => {
-          setHidden(true);
           onDismiss();
           try {
             localStorage.setItem(KEY, "1");
           } catch {
             /* ignore */
           }
+          window.dispatchEvent(new Event(TIPS_EVENT));
         }}
         className="press mt-2 inline-flex min-h-11 items-center text-link underline underline-offset-4"
       >
