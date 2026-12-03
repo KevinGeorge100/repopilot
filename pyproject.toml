@@ -18,7 +18,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "tree-sitter>=0.27.0",
     "tree-sitter-language-pack>=1.25.2",
-    "typer>=0.29.2",
+    "typer>=0.29.3",
     "uvicorn[standard]>=0.54.0",
 ]
 
